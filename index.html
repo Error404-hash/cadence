@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Cadence v2.0 — AI Daily Focus Assistant</title>
+
+  <!-- PWA Meta Tags for Mobile Installability -->
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cadence" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Ultra-modern AI Daily Focus Assistant with energy-aware scheduling, Zen Mode, ambient audio, and Burnout Shield." />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#09090b',
+              900: '#111114',
+              850: '#16161b',
+              800: '#1c1c23',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-canvas: #09090b;
+      --bg-card: #111114;
+      --bg-elevated: #17171c;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(700px circle at 18% -8%, rgba(99, 102, 241, 0.12), transparent 55%),
+        radial-gradient(600px circle at 85% 5%, rgba(16, 185, 129, 0.07), transparent 55%);
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .card-elevated {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .glass {
+      background: rgba(17, 17, 20, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .command-glow:focus-within {
+      border-color: rgba(129, 140, 248, 0.6);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15), 0 24px 60px -24px rgba(0, 0, 0, 0.85);
+    }
+
+    .dragging {
+      opacity: 0.45;
+      transform: scale(0.985);
+      border-color: rgba(129, 140, 248, 0.6) !important;
+    }
+
+    .drag-over {
+      border-color: #818cf8 !important;
+      background: rgba(99, 102, 241, 0.08) !important;
+    }
+
+    .safe-pb {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    .pulse-dot {
+      animation: pulseDot 2.2s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(1.25); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-in {
+      animation: fadeUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+      50% { box-shadow: 0 0 0 7px rgba(244, 63, 94, 0); }
+    }
+
+    .mic-recording {
+      animation: micPulse 1.2s infinite;
+      color: #fb7185 !important;
+      border-color: rgba(244, 63, 94, 0.5) !important;
+      background: rgba(244, 63, 94, 0.14) !important;
+    }
+
+    .zen-orb {
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, rgba(16, 185, 129, 0.08) 45%, transparent 72%);
+      animation: orbBreathe 9s infinite ease-in-out;
+    }
+
+    @keyframes orbBreathe {
+      0%, 100% { transform: scale(1); opacity: 0.65; }
+      50% { transform: scale(1.16); opacity: 1; }
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
+  </style>
+</head>
+<body class="min-h-screen bg-[#09090b] text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-200">
+  <div class="ambient-glow"></div>
+
+  <div class="relative z-10 flex min-h-screen">
+    <!-- DESKTOP COLLAPSIBLE SIDEBAR -->
+    <aside id="sidebar" class="hidden md:flex flex-col w-60 shrink-0 border-r border-white/[0.08] bg-[#0b0b0e]/90 backdrop-blur-xl transition-all duration-200 sticky top-0 h-screen">
+      <!-- Brand Header -->
+      <div class="h-16 px-4 flex items-center justify-between border-b border-white/[0.06]">
+        <div class="flex items-center gap-2.5 overflow-hidden">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-400 p-[1px] shrink-0">
+            <div class="w-full h-full rounded-[7px] bg-[#09090b] flex items-center justify-center">
+              <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M12 3a9 9 0 1 0 9 9" />
+                <path d="M12 7v5l3 2" />
+                <circle cx="19" cy="5" r="2" fill="#34d399" stroke="none" />
+              </svg>
+            </div>
+          </div>
+          <div class="sidebar-label truncate">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-bold text-sm tracking-tight">Cadence</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">v2.0</span>
+            </div>
+            <p class="text-[10px] text-zinc-500">AI Focus OS</p>
+          </div>
+        </div>
+        <button id="sidebar-toggle" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition-colors" title="Toggle sidebar">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
+      </div>
+
+      <!-- Primary Nav -->
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button data-view="today" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span class="sidebar-label">Today</span>
+        </button>
+        <button data-view="inbox" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span class="sidebar-label">Smart Inbox</span>
+          </span>
+          <span id="sidebar-inbox-count" class="sidebar-label font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">0</span>
+        </button>
+        <button data-view="week" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+          <span class="sidebar-label">Weekly Board</span>
+        </button>
+        <button data-view="energy" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span class="sidebar-label">Energy Map</span>
+        </button>
+        <button data-view="analytics" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span class="sidebar-label">Analytics</span>
+        </button>
+
+        <div class="pt-4 mt-4 border-t border-white/[0.06] space-y-1">
+          <button id="open-zen-sidebar" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-emerald-400 hover:bg-emerald-500/10 transition-all">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span class="sidebar-label">Enter Zen Mode</span>
+          </button>
+          <button id="open-snapshot-btn" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            <span class="sidebar-label">Daily Snapshot</span>
+          </button>
+          <button id="open-shortcuts-btn" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+            <span class="flex items-center gap-3">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+              <span class="sidebar-label">Shortcuts</span>
+            </span>
+            <kbd class="sidebar-label font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/10">?</kbd>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Bottom PWA & Sync Status -->
+      <div class="p-3 border-t border-white/[0.06] space-y-2">
+        <button id="install-pwa-sidebar" class="hidden w-full items-center justify-center gap-2 px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition-all">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span class="sidebar-label">Install App</span>
+        </button>
+        <div class="flex items-center gap-2 px-2 py-1 text-[11px] text-zinc-500">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot shrink-0"></span>
+          <span class="sidebar-label truncate">Offline-ready • Local Sync</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT SHELL -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
+      <!-- TOP HEADER -->
+      <header class="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#09090b]/80 backdrop-blur-xl">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Mobile Logo -->
+          <div class="flex md:hidden items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-emerald-400 p-[1px]">
+              <div class="w-full h-full rounded-[7px] bg-[#09090b] flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/></svg>
+              </div>
+            </div>
+            <span class="font-display font-bold text-sm">Cadence</span>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-2 text-xs text-zinc-400">
+            <span id="live-date" class="font-medium text-zinc-200"></span>
+            <span class="opacity-40">•</span>
+            <span id="live-clock" class="font-mono text-zinc-300"></span>
+          </div>
+        </div>
+
+        <!-- Right Quick Controls -->
+        <div class="flex items-center gap-2">
+          <!-- Energy State Switcher -->
+          <div class="hidden sm:flex items-center card-elevated rounded-full p-0.5 text-[11px] font-medium">
+            <button data-energy="high" class="energy-pill px-2.5 py-1 rounded-full transition-all">High</button>
+            <button data-energy="balanced" class="energy-pill px-2.5 py-1 rounded-full transition-all">Balanced</button>
+            <button data-energy="low" class="energy-pill px-2.5 py-1 rounded-full transition-all">Low</button>
+          </div>
+
+          <button id="install-pwa-header" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-semibold transition-all">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            Install App
+          </button>
+
+          <button id="cmdk-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg card-elevated text-xs text-zinc-300 hover:text-white transition-colors" title="AI Command Bar (⌘K)">
+            <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
+            <kbd class="hidden sm:inline font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/10">⌘K</kbd>
+          </button>
+
+          <button id="open-add-modal-header" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-100 text-zinc-950 hover:bg-white text-xs font-semibold transition-all">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="hidden sm:inline">New</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN WORKSPACE -->
+      <main class="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- AI NATURAL-LANGUAGE COMMAND BAR + VOICE -->
+        <section class="space-y-2.5">
+          <form id="ai-command-form" class="glass command-glow rounded-2xl p-2 flex items-center gap-2 transition-all">
+            <div class="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center shrink-0 text-indigo-400">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
+            </div>
+            <input
+              id="ai-command-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Ask Cadence: “Running 2h late”, “I'm exhausted”, “Add 45m study session after work”..."
+              class="flex-1 bg-transparent text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none min-w-0"
+            />
+            <button
+              type="button"
+              id="voice-cmd-btn"
+              class="w-8 h-8 rounded-xl card-elevated flex items-center justify-center text-zinc-400 hover:text-white transition-all shrink-0"
+              title="Voice-to-Schedule (Web Speech API)"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            </button>
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold shrink-0 transition-all">
+              Replan
+            </button>
+          </form>
+
+          <!-- Quick Shift Chips -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <button data-chip="Running 2h late" class="chip-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] card text-zinc-400 hover:text-white hover:border-indigo-500/40 transition-all">Running 2h late</button>
+            <button data-chip="I'm exhausted" class="chip-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] card text-zinc-400 hover:text-white hover:border-indigo-500/40 transition-all">I'm exhausted</button>
+            <button data-chip="Add 45m study session after work" class="chip-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] card text-zinc-400 hover:text-white hover:border-indigo-500/40 transition-all">Add 45m study after work</button>
+            <button data-chip="Move deep work to morning" class="chip-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] card text-zinc-400 hover:text-white hover:border-indigo-500/40 transition-all">Move deep work to morning</button>
+            <button data-chip="Reset to optimal plan" class="chip-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] card text-zinc-400 hover:text-emerald-300 hover:border-emerald-500/40 transition-all">Reset plan</button>
+          </div>
+
+          <!-- AI Response Banner -->
+          <div id="ai-banner" class="hidden animate-in rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-2.5 flex items-start justify-between gap-3">
+            <p id="ai-banner-text" class="text-xs leading-relaxed text-indigo-100"></p>
+            <button id="undo-btn" class="hidden text-xs font-semibold text-indigo-300">Undo</button>
+            <button id="ai-banner-close" class="text-zinc-400 hover:text-white text-xs">✕</button>
+          </div>
+        </section>
+
+        <!-- VIEW 1: TODAY TIMELINE -->
+        <section id="view-today" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Timeline (Left) -->
+          <div class="lg:col-span-7 xl:col-span-8 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 class="font-display font-bold text-lg tracking-tight">Today’s Focus Timeline</h1>
+                <p id="timeline-subtitle" class="text-xs text-zinc-500 mt-0.5">Drag blocks to reorder • Lock anchors to protect them</p>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] text-zinc-400">
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Deep</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-400"></span>Study</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Work</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>Recovery</span>
+              </div>
+            </div>
+
+            <div id="timeline-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Right Intelligence Rail -->
+          <aside class="lg:col-span-5 xl:col-span-4 space-y-4">
+            <!-- Burnout Shield (Cognitive Load Meter) -->
+            <div class="card rounded-2xl p-5 space-y-3.5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500">Burnout Shield</p>
+                  <p id="load-status" class="text-sm font-semibold mt-0.5 text-emerald-400">Balanced Load</p>
+                </div>
+                <span id="load-pct" class="font-mono text-lg font-bold">52%</span>
+              </div>
+              <div class="h-2.5 rounded-full bg-white/[0.06] overflow-hidden">
+                <div id="load-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-500" style="width: 52%"></div>
+              </div>
+              <p id="load-desc" class="text-xs text-zinc-400 leading-relaxed">Cognitive load is sustainable with adequate recovery spacing.</p>
+              <button id="insert-recovery-btn" class="hidden w-full py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition-all">
+                Insert Recovery Breaks Automatically
+              </button>
+            </div>
+
+            <!-- Live SVG Energy Curve -->
+            <div class="card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500">Live Energy Curve</p>
+                <span id="curve-label" class="font-mono text-[11px] text-indigo-300">Balanced</span>
+              </div>
+              <div id="energy-curve-container"></div>
+              <div class="flex justify-between text-[10px] font-mono text-zinc-500">
+                <span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>23:00</span>
+              </div>
+            </div>
+
+            <!-- Mini Flow Timer Card -->
+            <div class="card rounded-2xl p-5 space-y-3.5">
+              <div class="flex items-center justify-between">
+                <div class="min-w-0">
+                  <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500">Flow Timer</p>
+                  <p id="timer-active-task" class="text-xs font-medium text-zinc-300 truncate mt-0.5">Select any block to focus</p>
+                </div>
+                <button id="open-zen-card" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[10px] font-semibold transition-colors">Zen Mode</button>
+              </div>
+              <div class="text-center py-1">
+                <span id="timer-display" class="font-mono text-3xl font-semibold tracking-tight">25:00</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="timer-toggle" class="flex-1 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition-all">Start Focus</button>
+                <button id="timer-reset" class="px-3 py-2 rounded-xl card-elevated text-xs text-zinc-300 hover:text-white transition-all">Reset</button>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- VIEW 2: SMART BRAIN DUMP (AI INBOX) -->
+        <section id="view-inbox" class="hidden space-y-5 animate-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="font-display font-bold text-xl tracking-tight">Smart Brain Dump</h1>
+              <p class="text-xs text-zinc-500 mt-0.5">Type or dictate messy tasks. Cadence parses duration, energy & priority, then auto-slots them.</p>
+            </div>
+            <button id="auto-schedule-all-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition-all self-start">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
+              Auto-Schedule All Into Open Gaps
+            </button>
+          </div>
+
+          <div class="card rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-start gap-2.5">
+              <textarea
+                id="brain-dump-input"
+                rows="3"
+                placeholder="Example: Finish web project 90m high energy, call mom 15m low, review calculus 45m medium"
+                class="flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none resize-none"
+              ></textarea>
+              <button
+                type="button"
+                id="voice-inbox-btn"
+                class="w-9 h-9 rounded-xl card-elevated flex items-center justify-center text-zinc-400 hover:text-white transition-all shrink-0"
+                title="Dictate into Smart Inbox"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+              </button>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-white/[0.06]">
+              <span class="text-[11px] text-zinc-500">Separate multiple tasks with commas or new lines</span>
+              <button id="parse-dump-btn" class="px-3.5 py-1.5 rounded-xl bg-zinc-100 text-zinc-950 hover:bg-white text-xs font-semibold transition-all">Parse Tasks</button>
+            </div>
+          </div>
+
+          <div id="inbox-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- VIEW 3: WEEKLY TIME-BLOCKING BOARD -->
+        <section id="view-week" class="hidden space-y-5 animate-in">
+          <div>
+            <h1 class="font-display font-bold text-xl tracking-tight">Weekly Time-Blocking Board</h1>
+            <p class="text-xs text-zinc-500 mt-0.5">Drag any task from the Backlog strip and drop it directly onto a day.</p>
+          </div>
+
+          <!-- Draggable Backlog Strip -->
+          <div class="card rounded-2xl p-4 space-y-2.5">
+            <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500">Inbox Backlog (Drag onto a day below)</p>
+            <div id="week-backlog-strip" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- 7-Day Grid -->
+          <div id="week-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3"></div>
+        </section>
+
+        <!-- VIEW 4: ENERGY MAP & CHRONOTYPE LEARNING -->
+        <section id="view-energy" class="hidden space-y-5 animate-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="font-display font-bold text-xl tracking-tight">Energy Map & Chronotype</h1>
+              <p class="text-xs text-zinc-500 mt-0.5">Customize your biological peak windows to guide Cadence’s AI scheduler.</p>
+            </div>
+            <div class="inline-flex items-center card-elevated p-1 rounded-xl gap-1 self-start">
+              <button data-chrono="early" class="chrono-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all">Early Bird</button>
+              <button data-chrono="balanced" class="chrono-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all">Balanced</button>
+              <button data-chrono="night" class="chrono-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all">Night Owl</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="card rounded-2xl p-5 space-y-2">
+              <label class="text-xs font-semibold text-amber-400">Peak Focus Window</label>
+              <input id="win-peak" type="text" class="w-full px-3 py-2 rounded-xl card-elevated text-xs font-mono focus:outline-none focus:border-amber-400/50" />
+            </div>
+            <div class="card rounded-2xl p-5 space-y-2">
+              <label class="text-xs font-semibold text-emerald-400">Medium Output Window</label>
+              <input id="win-mod" type="text" class="w-full px-3 py-2 rounded-xl card-elevated text-xs font-mono focus:outline-none focus:border-emerald-400/50" />
+            </div>
+            <div class="card rounded-2xl p-5 space-y-2">
+              <label class="text-xs font-semibold text-cyan-400">Recovery Window</label>
+              <input id="win-rec" type="text" class="w-full px-3 py-2 rounded-xl card-elevated text-xs font-mono focus:outline-none focus:border-cyan-400/50" />
+            </div>
+          </div>
+
+          <div class="card rounded-2xl p-6 space-y-4">
+            <h2 class="text-sm font-semibold">Hourly Energy Curve Breakdown</h2>
+            <div id="energy-bars" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: ANALYTICS & DATA PORTABILITY -->
+        <section id="view-analytics" class="hidden space-y-5 animate-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="font-display font-bold text-xl tracking-tight">Analytics & Data Portability</h1>
+              <p class="text-xs text-zinc-500 mt-0.5">Live metrics calculated from your offline schedule and completed focus sessions.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="export-json-btn" class="px-3 py-1.5 rounded-xl card-elevated hover:border-white/20 text-xs font-medium transition-all">Export JSON</button>
+              <label class="px-3 py-1.5 rounded-xl card-elevated hover:border-white/20 text-xs font-medium transition-all cursor-pointer">
+                Import JSON
+                <input id="import-json-input" type="file" accept=".json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="card rounded-2xl p-4 sm:p-5">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Planned Focus</p>
+              <p id="kpi-focus" class="font-mono text-2xl font-bold mt-1.5">0.0h</p>
+            </div>
+            <div class="card rounded-2xl p-4 sm:p-5">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Energy Alignment</p>
+              <p id="kpi-alignment" class="font-mono text-2xl font-bold mt-1.5 text-emerald-400">—</p>
+            </div>
+            <div class="card rounded-2xl p-4 sm:p-5">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Completion Rate</p>
+              <p id="kpi-completion" class="font-mono text-2xl font-bold mt-1.5">0%</p>
+            </div>
+            <div class="card rounded-2xl p-4 sm:p-5">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Inbox Queue</p>
+              <p id="kpi-inbox" class="font-mono text-2xl font-bold mt-1.5 text-indigo-400">0</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="card rounded-2xl p-6 space-y-4">
+              <h2 class="text-sm font-semibold">Completed Focus Hours This Week</h2>
+              <div id="weekly-bar-chart" class="w-full"></div>
+            </div>
+            <div class="card rounded-2xl p-6 space-y-4">
+              <h2 class="text-sm font-semibold">Category Allocation</h2>
+              <div id="analytics-donut" class="flex flex-col sm:flex-row items-center gap-6"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-white/[0.1] safe-pb">
+    <div class="grid grid-cols-5 h-15 pt-1.5 pb-1">
+      <button data-view="today" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Today</span>
+      </button>
+      <button data-view="inbox" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        <span>Inbox</span>
+      </button>
+      <button data-view="week" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+        <span>Week</span>
+      </button>
+      <button data-view="energy" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span>Energy</span>
+      </button>
+      <button data-view="analytics" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Stats</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ZEN MODE FULL-SCREEN OVERLAY -->
+  <div id="zen-overlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-[#060608] p-6">
+    <div class="zen-orb absolute w-[420px] h-[420px] rounded-full pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-lg flex flex-col items-center text-center space-y-8">
+      <div class="flex items-center gap-2 px-3 py-1 rounded-full card-elevated text-[11px] font-medium text-emerald-400">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
+        <span>Zen Mode • Focus Guard Active</span>
+      </div>
+
+      <div class="space-y-2">
+        <h2 id="zen-task-title" class="font-display font-bold text-2xl sm:text-3xl tracking-tight text-white">Deep Focus Session</h2>
+        <p id="zen-guard-note" class="text-xs text-zinc-500">Stay on this tab. Cadence tracks distractions gently.</p>
+      </div>
+
+      <div class="font-mono text-6xl sm:text-7xl font-semibold tracking-tighter text-white" id="zen-timer-display">25:00</div>
+
+      <div class="flex items-center gap-3">
+        <button id="zen-toggle-btn" class="px-6 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition-all">Start Session</button>
+        <button id="zen-reset-btn" class="px-4 py-2.5 rounded-xl card-elevated text-sm text-zinc-300 hover:text-white transition-all">Reset</button>
+      </div>
+
+      <!-- Real-Time Synthesized Ambient Audio Engine -->
+      <div class="w-full card rounded-2xl p-4 space-y-3 text-left">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">Ambient Focus Audio</span>
+          <span id="audio-status" class="text-[10px] font-mono text-zinc-500">Off</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-sound="brown" class="sound-btn py-2 px-2 rounded-xl card-elevated text-xs font-medium text-zinc-300 hover:text-white transition-all">Brown Noise</button>
+          <button data-sound="rain" class="sound-btn py-2 px-2 rounded-xl card-elevated text-xs font-medium text-zinc-300 hover:text-white transition-all">Soft Rain</button>
+          <button data-sound="drone" class="sound-btn py-2 px-2 rounded-xl card-elevated text-xs font-medium text-zinc-300 hover:text-white transition-all">Deep Drone</button>
+        </div>
+        <div class="flex items-center gap-3 pt-1">
+          <span class="text-[11px] text-zinc-500">Vol</span>
+          <input id="audio-volume" type="range" min="0" max="1" step="0.02" value="0.35" class="flex-1 accent-indigo-500" />
+        </div>
+      </div>
+
+      <button id="close-zen-btn" class="text-xs text-zinc-400 hover:text-white transition-colors">Exit Zen Mode (Esc / Z)</button>
+    </div>
+  </div>
+
+  <!-- ADD BLOCK MODAL -->
+  <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="card w-full max-w-md rounded-2xl p-6 space-y-4 animate-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-base">New Focus Block</h3>
+        <button id="close-add-modal" class="text-zinc-400 hover:text-white text-sm">✕</button>
+      </div>
+      <form id="add-block-form" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-400 mb-1">Title</label>
+          <input id="new-title" required placeholder="e.g. Calculus Exam Prep" class="w-full px-3 py-2 rounded-xl card-elevated text-sm focus:outline-none focus:border-indigo-500/60" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Start Time</label>
+            <input id="new-start" type="time" value="16:00" required class="w-full px-3 py-2 rounded-xl card-elevated text-sm font-mono focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Duration (min)</label>
+            <input id="new-duration" type="number" min="15" max="360" step="15" value="60" required class="w-full px-3 py-2 rounded-xl card-elevated text-sm font-mono focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Category</label>
+            <select id="new-category" class="w-full px-3 py-2 rounded-xl card-elevated text-sm focus:outline-none">
+              <option value="deep">Deep Work</option>
+              <option value="university">Study / Uni</option>
+              <option value="work">Work / Shift</option>
+              <option value="recovery">Recovery</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Energy Needed</label>
+            <select id="new-energy" class="w-full px-3 py-2 rounded-xl card-elevated text-sm focus:outline-none">
+              <option value="3">High (3)</option>
+              <option value="2" selected>Medium (2)</option>
+              <option value="1">Low (1)</option>
+            </select>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-zinc-400 cursor-pointer">
+          <input id="new-fixed" type="checkbox" class="rounded accent-indigo-500" />
+          Lock as fixed anchor (never auto-shifted)
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-add-modal" class="px-3.5 py-2 rounded-xl card-elevated text-xs">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold">Add Block</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SHAREABLE DAILY SNAPSHOT MODAL -->
+  <div id="snapshot-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="card w-full max-w-lg rounded-2xl p-6 space-y-4 animate-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-base">Shareable Daily Snapshot</h3>
+        <button id="close-snapshot-modal" class="text-zinc-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="rounded-xl overflow-hidden border border-white/10 bg-[#09090b]">
+        <canvas id="snapshot-canvas" width="900" height="520" class="w-full h-auto block"></canvas>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="download-snapshot-btn" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold">Download PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEYBOARD SHORTCUTS MODAL -->
+  <div id="shortcuts-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="card w-full max-w-sm rounded-2xl p-6 space-y-4 animate-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-base">Keyboard Shortcuts</h3>
+        <button id="close-shortcuts-modal" class="text-zinc-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div class="flex justify-between"><span class="text-zinc-400">AI Command Bar</span><kbd class="font-mono px-2 py-0.5 rounded bg-white/10">⌘K</kbd></div>
+        <div class="flex justify-between"><span class="text-zinc-400">Quick Add Block</span><kbd class="font-mono px-2 py-0.5 rounded bg-white/10">C</kbd></div>
+        <div class="flex justify-between"><span class="text-zinc-400">Timer Play / Pause</span><kbd class="font-mono px-2 py-0.5 rounded bg-white/10">Space</kbd></div>
+        <div class="flex justify-between"><span class="text-zinc-400">Toggle Zen Mode</span><kbd class="font-mono px-2 py-0.5 rounded bg-white/10">Z</kbd></div>
+        <div class="flex justify-between"><span class="text-zinc-400">Quick Reschedule (+1h)</span><kbd class="font-mono px-2 py-0.5 rounded bg-white/10">R</kbd></div>
+        <div class="flex justify-between"><span class="text-zinc-400">Show Shortcuts</span><kbd class="font-mono px-2 py-0.5 rounded bg-white/10">?</kbd></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 hidden glass rounded-xl px-4 py-2.5 text-xs font-medium text-white shadow-2xl animate-in"></div>
+
+  <script>
+    // =========================================================================
+    // 1. PWA SETUP (Install Prompt)
+    // =========================================================================
+    (function setupPWA() {
+      let deferredPrompt = null;
+      const btnSide = document.getElementById('install-pwa-sidebar');
+      const btnHead = document.getElementById('install-pwa-header');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        btnSide.classList.remove('hidden');
+        btnSide.classList.add('flex');
+        btnHead.classList.remove('hidden');
+        btnHead.classList.add('sm:inline-flex');
+      });
+
+      const handleInstall = async () => {
+        if (!deferredPrompt) {
+          showToast('Use your browser menu → “Add to Home Screen” to install Cadence.');
+          return;
+        }
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') showToast('Cadence installed!');
+        deferredPrompt = null;
+      };
+      btnSide.addEventListener('click', handleInstall);
+      btnHead.addEventListener('click', handleInstall);
+    })();
+
+    // =========================================================================
+    // 2. DATA MODEL & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'cadence_v2_state';
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    const CATEGORIES = {
+      deep: { label: 'Deep Work', dot: 'bg-amber-400', badge: 'bg-amber-500/10 text-amber-300 border-amber-500/20', hex: '#fbbf24' },
+      university: { label: 'Study / Uni', dot: 'bg-indigo-400', badge: 'bg-indigo-500/10 text-indigo-300 border-indigo-500/20', hex: '#818cf8' },
+      work: { label: 'Work / Shift', dot: 'bg-emerald-400', badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20', hex: '#34d399' },
+      recovery: { label: 'Recovery', dot: 'bg-cyan-400', badge: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/20', hex: '#22d3ee' },
+    };
+
+    const CHRONOTYPES = {
+      early: { label: 'Early Bird', peak: '08:00 – 11:30', mod: '12:30 – 16:30', rec: '19:30 – 22:30', curve: [94, 96, 86, 72, 64, 56, 48, 42, 34, 28] },
+      balanced: { label: 'Balanced', peak: '09:00 – 12:30', mod: '13:30 – 17:30', rec: '20:30 – 23:00', curve: [68, 88, 95, 82, 60, 72, 78, 66, 46, 32] },
+      night: { label: 'Night Owl', peak: '18:00 – 22:30', mod: '13:00 – 17:00', rec: '23:00 – 01:00', curve: [40, 54, 62, 72, 68, 78, 88, 96, 90, 74] },
+    };
+
+    const DEFAULT_BLOCKS = [
+      { id: 'b1', title: 'Morning Deep Coding Sprint', start: 9 * 60, duration: 90, category: 'deep', energy: 3, fixed: false, done: false },
+      { id: 'b2', title: 'Data Structures Lecture', start: 11 * 60, duration: 90, category: 'university', energy: 2, fixed: true, done: false },
+      { id: 'b3', title: 'Midday Reset & Lunch', start: 12 * 60 + 45, duration: 45, category: 'recovery', energy: 1, fixed: false, done: false },
+      { id: 'b4', title: 'Work / Showroom Shift', start: 14 * 60, duration: 180, category: 'work', energy: 2, fixed: true, done: false },
+      { id: 'b5', title: 'Exam Review Session', start: 18 * 60, duration: 75, category: 'university', energy: 2, fixed: false, done: false },
+      { id: 'b6', title: 'Portfolio & UI Polish', start: 20 * 60, duration: 60, category: 'deep', energy: 3, fixed: false, done: false },
+    ];
+
+    const DEFAULT_INBOX = [
+      { id: 'i1', title: 'Finish web project', duration: 90, category: 'deep', energy: 3, priority: 'high' },
+      { id: 'i2', title: 'Call mom', duration: 15, category: 'recovery', energy: 1, priority: 'low' },
+      { id: 'i3', title: 'Review calculus notes', duration: 45, category: 'university', energy: 2, priority: 'medium' },
+    ];
+
+    const DEFAULT_WEEK = {
+      Mon: [{ id: 'w1', title: 'System Design Prep', duration: 60, category: 'deep' }],
+      Tue: [{ id: 'w2', title: 'Database Lab', duration: 90, category: 'university' }],
+      Wed: [{ id: 'w3', title: 'Client Sync & Shift', duration: 120, category: 'work' }],
+      Thu: [{ id: 'w4', title: 'UI Refactor Sprint', duration: 90, category: 'deep' }],
+      Fri: [{ id: 'w5', title: 'Weekly Review', duration: 45, category: 'recovery' }],
+      Sat: [],
+      Sun: [],
+    };
+
+    let state = loadState();
+    let timerSeconds = 25 * 60;
+    let timerRunning = false;
+    let timerInterval = null;
+    let zenOpen = false;
+    let distractions = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        view: 'today',
+        energyMode: 'balanced',
+        chronotype: 'balanced',
+        windows: { peak: CHRONOTYPES.balanced.peak, mod: CHRONOTYPES.balanced.mod, rec: CHRONOTYPES.balanced.rec },
+        blocks: structuredClone(DEFAULT_BLOCKS),
+        inbox: structuredClone(DEFAULT_INBOX),
+        week: structuredClone(DEFAULT_WEEK),
+        sidebarCollapsed: false,
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    const todayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const byStart = () => state.blocks.sort((a, b) => a.start - b.start);
+
+    // First free start at or after `from`, or null if the block no longer fits today.
+    function findSlot(busy, from, dur) {
+      let t = from, hit;
+      while ((hit = busy.find((b) => t < b.start + b.duration && t + dur > b.start))) t = hit.start + hit.duration + 10;
+      return t + dur <= 1440 ? t : null;
+    }
+    const toInbox = (b) => state.inbox.unshift({ id: b.id, title: b.title, duration: b.duration, category: b.category, energy: b.energy, priority: 'medium' });
+
+    // Re-place the given flexible blocks around everything that stays put.
+    function place(list, fromOf) {
+      const busy = state.blocks.filter((b) => !list.includes(b));
+      let dropped = 0;
+      list.forEach((b) => {
+        const t = findSlot(busy, fromOf(b), b.duration);
+        if (t === null) { toInbox(b); state.blocks = state.blocks.filter((x) => x !== b); dropped++; }
+        else { b.start = t; busy.push(b); }
+      });
+      byStart();
+      return dropped;
+    }
+    function addBlock(title, from, duration, category, energy) {
+      const start = findSlot(state.blocks, from, duration);
+      if (start === null) return null;
+      state.blocks.push({ id: 'b_' + Date.now() + Math.random().toString(36).slice(2, 5), title, start, duration, category, energy, fixed: false, done: false });
+      byStart();
+      return start;
+    }
+
+    let undoState = null;
+    function remember() { undoState = JSON.stringify(state); document.getElementById('undo-btn').classList.remove('hidden'); }
+
+    // New day: finished flexible blocks are cleared, anchors stay, unfinished work carries over.
+    function rollDay() {
+      const today = todayKey();
+      if (state.date === today) return false;
+      state.history = state.history || {};
+      if (state.date) {
+        state.history[state.date] = state.blocks.filter((b) => b.done && b.category !== 'recovery').reduce((n, b) => n + b.duration, 0);
+        state.blocks = state.blocks.filter((b) => b.fixed || !b.done);
+        state.blocks.forEach((b) => { b.done = false; });
+        undoState = null;
+      }
+      state.date = today;
+      saveState();
+      return true;
+    }
+
+    const fmtTime = (m) => {
+      const x = ((m % 1440) + 1440) % 1440;
+      return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+    };
+
+    const parseTime = (str) => {
+      const [h, m] = str.split(':').map(Number);
+      return h * 60 + m;
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function showBanner(msg) {
+      document.getElementById('ai-banner-text').textContent = msg;
+      document.getElementById('ai-banner').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO API AMBIENT SOUND ENGINE (Zero External Files)
+    // =========================================================================
+    let audioCtx = null;
+    let masterGain = null;
+    let activeSoundNode = null;
+    let activeSoundType = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = parseFloat(document.getElementById('audio-volume').value);
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function stopAmbientSound() {
+      if (activeSoundNode) {
+        try {
+          if (activeSoundNode.stop) activeSoundNode.stop();
+          if (Array.isArray(activeSoundNode)) activeSoundNode.forEach((n) => { try { n.stop(); } catch (e) {} });
+        } catch (e) {}
+        activeSoundNode = null;
+      }
+      activeSoundType = null;
+      document.getElementById('audio-status').textContent = 'Off';
+      document.querySelectorAll('.sound-btn').forEach((b) => b.classList.remove('border-indigo-500/60', 'text-indigo-300', 'bg-indigo-500/15'));
+    }
+
+    function toggleAmbientSound(type) {
+      if (activeSoundType === type) {
+        stopAmbientSound();
+        return;
+      }
+      stopAmbientSound();
+      ensureAudio();
+
+      if (type === 'brown' || type === 'rain') {
+        const bufferSize = audioCtx.sampleRate * 2;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          if (type === 'brown') {
+            data[i] = (lastOut + 0.02 * white) / 1.02;
+            lastOut = data[i];
+            data[i] *= 3.2;
+          } else {
+            data[i] = white * 0.45;
+          }
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = type === 'brown' ? 'lowpass' : 'bandpass';
+        filter.frequency.value = type === 'brown' ? 320 : 1200;
+        filter.Q.value = type === 'brown' ? 0.7 : 0.6;
+
+        src.connect(filter);
+        filter.connect(masterGain);
+        src.start();
+        activeSoundNode = src;
+      } else if (type === 'drone') {
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        osc1.frequency.value = 110;
+        osc2.frequency.value = 164.8;
+        const g = audioCtx.createGain();
+        g.gain.value = 0.14;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 260;
+        osc1.connect(g);
+        osc2.connect(g);
+        g.connect(filter);
+        filter.connect(masterGain);
+        osc1.start();
+        osc2.start();
+        activeSoundNode = [osc1, osc2];
+      }
+
+      activeSoundType = type;
+      document.getElementById('audio-status').textContent = `Playing: ${type}`;
+      document.querySelectorAll('.sound-btn').forEach((b) => {
+        if (b.dataset.sound === type) b.classList.add('border-indigo-500/60', 'text-indigo-300', 'bg-indigo-500/15');
+      });
+    }
+
+    document.querySelectorAll('.sound-btn').forEach((btn) => btn.addEventListener('click', () => toggleAmbientSound(btn.dataset.sound)));
+    document.getElementById('audio-volume').addEventListener('input', (e) => {
+      if (masterGain) masterGain.gain.value = parseFloat(e.target.value);
+    });
+
+    // =========================================================================
+    // 4. VOICE-TO-SCHEDULE (Web Speech API)
+    // =========================================================================
+    function attachVoice(btnId, inputId, onFinal) {
+      const btn = document.getElementById(btnId);
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      btn.addEventListener('click', () => {
+        if (!SpeechRecognition) {
+          showToast('Voice dictation is not supported in this browser. Try Chrome/Edge.');
+          return;
+        }
+        const rec = new SpeechRecognition();
+        rec.lang = 'en-US';
+        rec.interimResults = false;
+        btn.classList.add('mic-recording');
+        showToast('Listening... speak naturally.');
+        rec.onresult = (e) => {
+          const transcript = e.results[0][0].transcript;
+          const inp = document.getElementById(inputId);
+          inp.value = inp.value ? `${inp.value}, ${transcript}` : transcript;
+          if (onFinal) onFinal(transcript);
+        };
+        rec.onerror = () => showToast('Could not capture voice. Please try again.');
+        rec.onend = () => btn.classList.remove('mic-recording');
+        rec.start();
+      });
+    }
+
+    // =========================================================================
+    // 5. AI RESCHEDULING & SMART BRAIN DUMP PARSER
+    // =========================================================================
+    function runAICommand(raw) {
+      const text = raw.trim().toLowerCase();
+      if (!text) return;
+
+      if (text.includes('reset')) {
+        if (Date.now() - (runAICommand.asked || 0) > 6000) {
+          runAICommand.asked = Date.now();
+          showBanner('This replaces your timeline and inbox with the sample day. Press “Reset plan” again to confirm.');
+          return;
+        }
+        runAICommand.asked = 0;
+        remember();
+        state.blocks = structuredClone(DEFAULT_BLOCKS);
+        state.inbox = structuredClone(DEFAULT_INBOX);
+        state.energyMode = 'balanced';
+        saveState();
+        renderAll();
+        showBanner('Sample day loaded. Use Undo to get your plan back.');
+        return;
+      }
+      remember();
+      const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+
+      if (text.includes('exhaust') || text.includes('tired') || text.includes('low energy')) {
+        state.energyMode = 'low';
+        state.blocks.forEach((b) => {
+          if (!b.fixed && b.category === 'deep' && b.duration > 45) b.duration = 45;
+        });
+        if (!state.blocks.some((b) => b.title === 'Recovery Walk & Reset')) addBlock('Recovery Walk & Reset', Math.max(nowMin, 17 * 60 + 15), 30, 'recovery', 1);
+        saveState();
+        renderAll();
+        showBanner('Low Energy Mode activated. Compressed deep-work blocks and kept one 30m Recovery Walk.');
+        return;
+      }
+
+      if (text.includes('move deep work') && text.includes('morning')) {
+        const list = state.blocks.filter((b) => b.category === 'deep' && !b.fixed && !b.done);
+        const dropped = place(list, () => 8 * 60 + 30);
+        saveState();
+        renderAll();
+        showBanner(`Moved ${list.length - dropped} deep-work block(s) to the earliest free time from 08:30.`);
+        return;
+      }
+
+      if (text.includes('add') && (text.includes('study') || text.includes('session') || text.includes('break'))) {
+        const minMatch = text.match(/(\d+)\s*(m|min|mins|hour|h)?/);
+        let dur = minMatch ? parseInt(minMatch[1], 10) : 45;
+        if (minMatch && (minMatch[2] === 'h' || minMatch[2] === 'hour')) dur *= 60;
+        const workBlock = state.blocks.find((b) => b.category === 'work');
+        const start = text.includes('after work') && workBlock ? workBlock.start + workBlock.duration + 15 : 19 * 60;
+        const cat = text.includes('break') ? 'recovery' : 'university';
+        const title = text.includes('break') ? 'Mindful Break' : 'Focused Study Session';
+        const at = addBlock(title, start, dur, cat, cat === 'recovery' ? 1 : 2);
+        saveState();
+        renderAll();
+        showBanner(at === null ? 'No free slot left today for that.' : `Scheduled “${title}” (${dur}m) at ${fmtTime(at)}.`);
+        return;
+      }
+
+      const hrMatch = text.match(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)/);
+      const minMatch = text.match(/(\d+)\s*(m|min|mins)/);
+      let shift = 0;
+      if (hrMatch) shift += Math.round(parseFloat(hrMatch[1]) * 60);
+      if (minMatch) shift += parseInt(minMatch[1], 10);
+      if (!shift && (text.includes('late') || text.includes('delay') || text.includes('push'))) shift = 60;
+
+      if (shift > 0) {
+        const list = state.blocks.filter((b) => !b.done && !b.fixed);
+        const locked = state.blocks.filter((b) => b.fixed && !b.done).length;
+        const dropped = place(list, (b) => b.start + shift);
+        saveState();
+        renderAll();
+        showBanner(`Shifted ${list.length - dropped} flexible block(s) by at least ${shift}m around ${locked} anchor(s).${dropped ? ` ${dropped} did not fit and moved to Inbox.` : ''}`);
+        return;
+      }
+
+      showBanner(`Understood “${raw}”. Try “Running 2h late”, “I'm exhausted”, or “Add 45m study session after work”.`);
+    }
+
+    function parseBrainDump(text) {
+      const parts = text.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean);
+      let added = 0;
+      parts.forEach((p) => {
+        const lower = p.toLowerCase();
+        const durMatch = lower.match(/\b(\d+)\s*(mins?|m|hrs?|h)\b/);
+        let duration = durMatch ? parseInt(durMatch[1], 10) : 30;
+        if (durMatch && (durMatch[2] === 'h' || durMatch[2] === 'hr' || durMatch[2] === 'hrs')) duration *= 60;
+        duration = Math.max(15, Math.min(240, duration));
+
+        let energy = 2;
+        if (lower.includes('high')) energy = 3;
+        else if (lower.includes('low')) energy = 1;
+
+        let category = 'deep';
+        if (lower.includes('study') || lower.includes('review') || lower.includes('exam') || lower.includes('calculus')) category = 'university';
+        else if (lower.includes('call') || lower.includes('mom') || lower.includes('break') || lower.includes('walk')) category = 'recovery';
+        else if (lower.includes('work') || lower.includes('sales') || lower.includes('shift') || lower.includes('email')) category = 'work';
+
+        const cleanTitle = p.replace(/\b(\d+\s*(mins?|m|hrs?|h)|(high|medium|low)( energy)?)\b/gi, '').replace(/\s+/g, ' ').trim();
+        if (!cleanTitle) return;
+
+        state.inbox.unshift({
+          id: 'i_' + Date.now() + Math.random().toString(36).slice(2, 6),
+          title: cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1),
+          duration,
+          category,
+          energy,
+          priority: energy === 3 ? 'high' : energy === 2 ? 'medium' : 'low',
+        });
+        added++;
+      });
+      saveState();
+      renderAll();
+      if (added) showToast(`Parsed ${added} smart task(s) into your Inbox.`);
+    }
+
+    const windowStart = (text, fallback) => {
+      const m = String(text || '').match(/(\d{1,2}):(\d{2})/);
+      return m ? +m[1] * 60 + +m[2] : fallback;
+    };
+    function autoScheduleTask(item) {
+      const w = state.windows;
+      const from = item.energy === 3 ? windowStart(w.peak, 540) : item.energy === 2 ? windowStart(w.mod, 810) : windowStart(w.rec, 1230);
+      const now = new Date().getHours() * 60 + new Date().getMinutes();
+      const at = addBlock(item.title, Math.max(from, now), item.duration, item.category, item.energy);
+      if (at !== null) state.inbox = state.inbox.filter((x) => x.id !== item.id);
+      return at;
+    }
+
+    // =========================================================================
+    // 6. RENDERING
+    // =========================================================================
+    function renderAll() {
+      renderNav();
+      renderTimeline();
+      renderBurnoutShield();
+      renderEnergyCurve();
+      renderInbox();
+      renderWeekBoard();
+      renderEnergyView();
+      renderAnalytics();
+    }
+
+    function renderNav() {
+      const views = ['today', 'inbox', 'week', 'energy', 'analytics'];
+      views.forEach((v) => document.getElementById(`view-${v}`).classList.toggle('hidden', state.view !== v));
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.view === state.view;
+        btn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ' +
+          (active ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/25' : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent');
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+        const active = btn.dataset.view === state.view;
+        btn.className = 'mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium ' +
+          (active ? 'text-indigo-400' : 'text-zinc-500');
+      });
+
+      document.getElementById('sidebar-inbox-count').textContent = state.inbox.length;
+
+      document.querySelectorAll('.energy-pill').forEach((p) => {
+        const active = p.dataset.energy === state.energyMode;
+        p.className = 'energy-pill px-2.5 py-1 rounded-full transition-all ' + (active ? 'bg-indigo-500 text-white' : 'text-zinc-400 hover:text-white');
+      });
+
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('w-60', !state.sidebarCollapsed);
+      sb.classList.toggle('w-16', state.sidebarCollapsed);
+      document.querySelectorAll('.sidebar-label').forEach((el) => el.classList.toggle('hidden', state.sidebarCollapsed));
+    }
+
+    function renderTimeline() {
+      const list = document.getElementById('timeline-list');
+      list.innerHTML = '';
+      let dragSrcId = null;
+
+      state.blocks.forEach((b) => {
+        const cat = CATEGORIES[b.category] || CATEGORIES.deep;
+        const card = document.createElement('div');
+        card.draggable = true;
+        card.dataset.id = b.id;
+        card.className = `card rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-grab active:cursor-grabbing transition-all hover:border-white/15 ${b.done ? 'opacity-50' : ''}`;
+        card.innerHTML = `
+          <div class="flex items-start gap-3 min-w-0">
+            <button data-action="done" data-id="${b.id}" class="mt-0.5 w-5 h-5 rounded-full border ${b.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-zinc-600 hover:border-indigo-400'} flex items-center justify-center shrink-0">
+              ${b.done ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
+            </button>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs text-zinc-400">${fmtTime(b.start)} – ${fmtTime(b.start + b.duration)}</span>
+                <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-zinc-500">${b.duration}m</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${cat.badge}">
+                  <span class="w-1.5 h-1.5 rounded-full ${cat.dot}"></span>${cat.label}
+                </span>
+              </div>
+              <p class="font-medium text-sm mt-1 truncate ${b.done ? 'line-through text-zinc-500' : 'text-zinc-100'}">${esc(b.title)}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+            <button data-action="up" data-id="${b.id}" class="w-7 h-7 rounded-lg card-elevated text-zinc-500" title="Move earlier">↑</button>
+            <button data-action="lock" data-id="${b.id}" class="w-7 h-7 rounded-lg card-elevated flex items-center justify-center ${b.fixed ? 'text-indigo-400 border-indigo-500/40' : 'text-zinc-500 hover:text-white'}" title="${b.fixed ? 'Locked Anchor' : 'Flexible'}">
+              ${b.fixed ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>'}
+            </button>
+            <button data-action="focus" data-id="${b.id}" class="px-2.5 h-7 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 text-[10px] font-semibold">Zen Focus</button>
+            <button data-action="delete" data-id="${b.id}" class="w-7 h-7 rounded-lg card-elevated flex items-center justify-center text-zinc-500 hover:text-rose-400" title="Delete">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg>
+            </button>
+          </div>
+        `;
+
+        card.addEventListener('dragstart', () => {
+          dragSrcId = b.id;
+          card.classList.add('dragging');
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+        });
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (!dragSrcId || dragSrcId === b.id) return;
+          const fromIdx = state.blocks.findIndex((x) => x.id === dragSrcId);
+          const toIdx = state.blocks.findIndex((x) => x.id === b.id);
+          if (fromIdx < 0 || toIdx < 0) return;
+          const [moved] = state.blocks.splice(fromIdx, 1);
+          state.blocks.splice(toIdx, 0, moved);
+          remember();
+          let t = Math.min(...state.blocks.map((x) => x.start));
+          const busy = state.blocks.filter((x) => x.fixed || x.done);
+          state.blocks.filter((x) => !x.fixed && !x.done).forEach((x) => {
+            const at = findSlot(busy, t, x.duration);
+            if (at !== null) { x.start = at; t = at + x.duration + 10; busy.push(x); }
+          });
+          byStart();
+          saveState();
+          renderAll();
+          showToast('Timeline reordered & times reflowed.');
+        });
+
+        list.appendChild(card);
+      });
+    }
+
+    function renderBurnoutShield() {
+      const highMins = state.blocks.filter((b) => b.energy === 3 && !b.done).reduce((s, b) => s + b.duration, 0);
+      const totalMins = state.blocks.filter((b) => b.category !== 'recovery' && !b.done).reduce((s, b) => s + b.duration, 0);
+      const recMins = state.blocks.filter((b) => b.category === 'recovery').reduce((s, b) => s + b.duration, 0);
+
+      let load = Math.round(((totalMins / 480) * 60) + ((highMins / 180) * 35) - (recMins / 60) * 18);
+      if (state.energyMode === 'low') load += 18;
+      load = Math.max(12, Math.min(99, load));
+
+      document.getElementById('load-pct').textContent = `${load}%`;
+      document.getElementById('load-bar').style.width = `${load}%`;
+
+      const status = document.getElementById('load-status');
+      const desc = document.getElementById('load-desc');
+      const btn = document.getElementById('insert-recovery-btn');
+
+      if (load >= 75) {
+        status.textContent = 'High Overload Risk';
+        status.className = 'text-sm font-semibold mt-0.5 text-rose-400';
+        desc.textContent = 'Heavy cognitive load detected with limited recovery spacing.';
+        btn.classList.remove('hidden');
+      } else if (load >= 50) {
+        status.textContent = 'Moderate / Balanced';
+        status.className = 'text-sm font-semibold mt-0.5 text-amber-400';
+        desc.textContent = 'Strong output planned. Keep your scheduled breaks protected.';
+        btn.classList.add('hidden');
+      } else {
+        status.textContent = 'Sustainable Flow';
+        status.className = 'text-sm font-semibold mt-0.5 text-emerald-400';
+        desc.textContent = 'Excellent recovery buffer and realistic pacing today.';
+        btn.classList.add('hidden');
+      }
+    }
+
+    function renderEnergyCurve() {
+      const c = CHRONOTYPES[state.chronotype] || CHRONOTYPES.balanced;
+      document.getElementById('curve-label').textContent = c.label;
+      const pts = c.curve;
+      const w = 320, h = 76, pad = 6;
+      const step = w / (pts.length - 1);
+      const coords = pts.map((v, i) => [i * step, h - pad - ((v / 100) * (h - pad * 2))]);
+      const lineD = coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const areaD = `${lineD} L${w},${h} L0,${h} Z`;
+
+      document.getElementById('energy-curve-container').innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-20 overflow-visible">
+          <defs>
+            <linearGradient id="cGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#818cf8" stop-opacity="0.38" />
+              <stop offset="100%" stop-color="#818cf8" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          <path d="${areaD}" fill="url(#cGrad)" />
+          <path d="${lineD}" fill="none" stroke="#818cf8" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+      `;
+    }
+
+    function renderInbox() {
+      const el = document.getElementById('inbox-list');
+      el.innerHTML = '';
+      if (!state.inbox.length) {
+        el.innerHTML = '<div class="col-span-full card rounded-2xl p-8 text-center text-xs text-zinc-500">Inbox clear! Dictate or type new tasks above.</div>';
+        return;
+      }
+      state.inbox.forEach((item) => {
+        const cat = CATEGORIES[item.category] || CATEGORIES.deep;
+        const card = document.createElement('div');
+        card.className = 'card rounded-2xl p-4 flex flex-col justify-between gap-3';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${cat.badge}">
+                <span class="w-1.5 h-1.5 rounded-full ${cat.dot}"></span>${cat.label}
+              </span>
+              <span class="font-mono text-[10px] text-zinc-500">${item.duration}m • E${item.energy}</span>
+            </div>
+            <p class="font-medium text-sm mt-2">${esc(item.title)}</p>
+          </div>
+          <div class="flex items-center gap-2 pt-2 border-t border-white/[0.06]">
+            <button data-inbox-action="schedule" data-id="${item.id}" class="flex-1 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 text-[11px] font-semibold">Auto-Schedule</button>
+            <button data-inbox-action="delete" data-id="${item.id}" class="px-2.5 py-1.5 rounded-lg card-elevated text-zinc-500 hover:text-rose-400 text-[11px]">✕</button>
+          </div>
+        `;
+        el.appendChild(card);
+      });
+    }
+
+    let pickedId = null;
+    function renderWeekBoard() {
+      const strip = document.getElementById('week-backlog-strip');
+      strip.innerHTML = '';
+      if (!state.inbox.length) {
+        strip.innerHTML = '<span class="text-xs text-zinc-500">All inbox tasks are scheduled.</span>';
+      } else {
+        state.inbox.forEach((item) => {
+          const chip = document.createElement('div');
+          chip.draggable = true;
+          chip.className = 'px-3 py-1.5 rounded-xl card-elevated text-xs font-medium cursor-grab active:cursor-grabbing hover:border-indigo-500/50 transition-all';
+          chip.textContent = `${item.title} (${item.duration}m)`;
+          chip.addEventListener('click', () => { pickedId = item.id; showToast('Now tap a day.'); });
+          chip.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', item.id));
+          strip.appendChild(chip);
+        });
+      }
+
+      const grid = document.getElementById('week-grid');
+      grid.innerHTML = '';
+      DAYS.forEach((day) => {
+        const col = document.createElement('div');
+        col.className = 'card rounded-2xl p-3.5 min-h-[170px] flex flex-col gap-2 transition-all';
+        col.innerHTML = `
+          <div class="flex items-center justify-between pb-1.5 border-b border-white/[0.06]">
+            <span class="font-display font-bold text-xs">${day}</span>
+            <span class="font-mono text-[10px] text-zinc-500">${(state.week[day] || []).length}</span>
+          </div>
+          <div class="space-y-1.5 flex-1">
+            ${(state.week[day] || []).map((t) => {
+              const cat = CATEGORIES[t.category] || CATEGORIES.deep;
+              return `<div class="rounded-lg card-elevated p-2 text-[11px]">
+                <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full ${cat.dot}"></span><span class="font-medium truncate">${esc(t.title)}</span></div>
+                <span class="font-mono text-[9px] text-zinc-500 ml-3">${t.duration}m</span> <button data-week-del="${t.id}" class="float-right text-zinc-500">✕</button>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+        const drop = (id) => {
+          const item = state.inbox.find((x) => x.id === id);
+          if (!item) return;
+          remember();
+          (state.week[day] = state.week[day] || []).push({ ...item });
+          state.inbox = state.inbox.filter((x) => x.id !== id);
+          pickedId = null;
+          saveState();
+          renderAll();
+          showToast(`Added “${item.title}” to ${day}.`);
+        };
+        col.addEventListener('click', (e) => {
+          const del = e.target.closest('[data-week-del]');
+          if (del) {
+            remember();
+            state.week[day] = state.week[day].filter((t) => t.id !== del.dataset.weekDel);
+            saveState();
+            renderAll();
+          } else if (pickedId) drop(pickedId);
+        });
+        col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('drag-over'); });
+        col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+        col.addEventListener('drop', (e) => {
+          e.preventDefault();
+          col.classList.remove('drag-over');
+          drop(e.dataTransfer.getData('text/plain'));
+        });
+        grid.appendChild(col);
+      });
+    }
+
+    function renderEnergyView() {
+      const c = CHRONOTYPES[state.chronotype] || CHRONOTYPES.balanced;
+      document.querySelectorAll('.chrono-btn').forEach((btn) => {
+        const active = btn.dataset.chrono === state.chronotype;
+        btn.className = 'chrono-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all ' + (active ? 'bg-indigo-500 text-white' : 'text-zinc-400 hover:text-white');
+      });
+      document.getElementById('win-peak').value = state.windows.peak || c.peak;
+      document.getElementById('win-mod').value = state.windows.mod || c.mod;
+      document.getElementById('win-rec').value = state.windows.rec || c.rec;
+
+      const hours = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
+      document.getElementById('energy-bars').innerHTML = hours.map((h, i) => {
+        const val = c.curve[i];
+        const color = val >= 80 ? 'bg-amber-400' : val >= 60 ? 'bg-emerald-400' : 'bg-cyan-400';
+        return `<div class="flex items-center gap-3">
+          <span class="font-mono text-xs text-zinc-500 w-12">${h}</span>
+          <div class="flex-1 h-2.5 rounded-full bg-white/[0.06] overflow-hidden">
+            <div class="h-full rounded-full ${color} transition-all duration-500" style="width:${val}%"></div>
+          </div>
+          <span class="font-mono text-xs text-zinc-400 w-10 text-right">${val}%</span>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAnalytics() {
+      const totalMins = state.blocks.reduce((s, b) => s + b.duration, 0) || 1;
+      const done = state.blocks.filter((b) => b.done).length;
+      const compRate = state.blocks.length ? Math.round((done / state.blocks.length) * 100) : 0;
+
+      document.getElementById('kpi-focus').textContent = `${(totalMins / 60).toFixed(1)}h`;
+      document.getElementById('kpi-completion').textContent = `${compRate}%`;
+      document.getElementById('kpi-inbox').textContent = state.inbox.length;
+
+      const doneMins = state.blocks.filter((b) => b.done && b.category !== 'recovery').reduce((n, b) => n + b.duration, 0);
+      const weeklyHours = DAYS.map((_, i) => {
+        const d = new Date();
+        const todayIdx = (d.getDay() + 6) % 7;
+        if (i === todayIdx) return doneMins / 60;
+        if (i > todayIdx) return 0;
+        d.setDate(d.getDate() - (todayIdx - i));
+        return ((state.history || {})[todayKey(d)] || 0) / 60;
+      });
+      const peakFrom = windowStart(state.windows.peak, 540);
+      const peakTo = windowStart(String(state.windows.peak).split(/[–-]/)[1], 750);
+      const high = state.blocks.filter((b) => b.energy === 3);
+      const highMins = high.reduce((n, b) => n + b.duration, 0);
+      const inPeak = high.reduce((n, b) => n + Math.max(0, Math.min(b.start + b.duration, peakTo) - Math.max(b.start, peakFrom)), 0);
+      document.getElementById('kpi-alignment').textContent = highMins ? `${Math.round((inPeak / highMins) * 100)}%` : '—';
+      const maxH = Math.max(...weeklyHours, 8);
+      document.getElementById('weekly-bar-chart').innerHTML = `
+        <svg viewBox="0 0 360 150" class="w-full h-40">
+          ${weeklyHours.map((val, i) => {
+            const barH = (val / maxH) * 110;
+            const x = i * 50 + 14;
+            const y = 122 - barH;
+            return `<rect x="${x}" y="${y}" width="26" height="${barH}" rx="6" fill="${i === (new Date().getDay() + 6) % 7 ? '#818cf8' : 'rgba(255,255,255,0.14)'}" />
+              <text x="${x + 13}" y="142" text-anchor="middle" fill="#71717a" font-size="10" font-family="JetBrains Mono">${DAYS[i]}</text>`;
+          }).join('')}
+        </svg>
+      `;
+
+      const totals = Object.keys(CATEGORIES).map((k) => ({
+        ...CATEGORIES[k],
+        mins: state.blocks.filter((b) => b.category === k).reduce((s, b) => s + b.duration, 0),
+      }));
+      let offset = 0;
+      const r = 44, circ = 2 * Math.PI * r;
+      const segs = totals.map((t) => {
+        const dash = (t.mins / totalMins) * circ;
+        const s = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${t.hex}" stroke-width="14" stroke-dasharray="${dash} ${circ}" stroke-dashoffset="${-offset}" />`;
+        offset += dash;
+        return s;
+      }).join('');
+
+      document.getElementById('analytics-donut').innerHTML = `
+        <svg viewBox="0 0 120 120" class="w-36 h-36 -rotate-90 shrink-0">
+          <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="14" />
+          ${segs}
+        </svg>
+        <div class="space-y-2 text-xs">
+          ${totals.map((t) => `<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm" style="background:${t.hex}"></span><span class="text-zinc-300">${t.label}</span><span class="font-mono text-zinc-500 ml-2">${(t.mins / 60).toFixed(1)}h</span></div>`).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. TIMER & ZEN MODE + FOCUS GUARD
+    // =========================================================================
+    function syncTimerUI() {
+      const str = `${String(Math.floor(timerSeconds / 60)).padStart(2, '0')}:${String(timerSeconds % 60).padStart(2, '0')}`;
+      document.getElementById('timer-display').textContent = str;
+      document.getElementById('zen-timer-display').textContent = str;
+      document.getElementById('timer-toggle').textContent = timerRunning ? 'Pause' : 'Start Focus';
+      document.getElementById('zen-toggle-btn').textContent = timerRunning ? 'Pause Session' : 'Start Session';
+    }
+
+    function toggleTimer() {
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+      } else {
+        timerRunning = true;
+        const endAt = Date.now() + timerSeconds * 1000;
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+            syncTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            syncTimerUI();
+            showToast('Focus session complete!');
+          }
+        }, 1000);
+      }
+      syncTimerUI();
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerSeconds = 25 * 60;
+      syncTimerUI();
+    }
+
+    function openZen(title) {
+      if (title) {
+        document.getElementById('zen-task-title').textContent = title;
+        document.getElementById('timer-active-task').textContent = title;
+      }
+      zenOpen = true;
+      document.getElementById('zen-overlay').classList.remove('hidden');
+      document.getElementById('zen-overlay').classList.add('flex');
+    }
+
+    function closeZen() {
+      zenOpen = false;
+      document.getElementById('zen-overlay').classList.add('hidden');
+      document.getElementById('zen-overlay').classList.remove('flex');
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && timerRunning) {
+        distractions++;
+        document.getElementById('zen-guard-note').textContent = `Welcome back! Focus Guard noticed ${distractions} tab switch${distractions === 1 ? '' : 'es'}.`;
+      }
+    });
+
+    // =========================================================================
+    // 8. SHAREABLE DAILY SNAPSHOT (Canvas → PNG)
+    // =========================================================================
+    function generateSnapshot() {
+      const canvas = document.getElementById('snapshot-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, 900, 520);
+
+      const grad = ctx.createRadialGradient(140, 60, 20, 140, 60, 420);
+      grad.addColorStop(0, 'rgba(99,102,241,0.28)');
+      grad.addColorStop(1, 'rgba(9,9,11,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 900, 520);
+
+      ctx.fillStyle = '#f4f4f5';
+      ctx.font = 'bold 30px Inter, sans-serif';
+      ctx.fillText('Cadence — Daily Focus Plan', 48, 66);
+
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '15px JetBrains Mono, monospace';
+      ctx.fillText(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), 48, 96);
+
+      let y = 148;
+      state.blocks.slice(0, 6).forEach((b) => {
+        const cat = CATEGORIES[b.category] || CATEGORIES.deep;
+        ctx.fillStyle = '#111114';
+        ctx.beginPath();
+        ctx.roundRect(48, y, 804, 48, 12);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.stroke();
+
+        ctx.fillStyle = cat.hex;
+        ctx.beginPath();
+        ctx.arc(74, y + 24, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '14px JetBrains Mono, monospace';
+        ctx.fillText(`${fmtTime(b.start)} - ${fmtTime(b.start + b.duration)}`, 94, y + 29);
+
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = '600 15px Inter, sans-serif';
+        ctx.fillText(b.title, 250, y + 29);
+        y += 58;
+      });
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & KEYBOARD SHORTCUTS
+    // =========================================================================
+    document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.view = btn.dataset.view;
+        saveState();
+        renderNav();
+      });
+    });
+
+    document.getElementById('sidebar-toggle').addEventListener('click', () => {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      saveState();
+      renderNav();
+    });
+
+    document.querySelectorAll('.energy-pill').forEach((p) => p.addEventListener('click', () => {
+      state.energyMode = p.dataset.energy;
+      saveState();
+      renderAll();
+      showToast(`Energy mode: ${state.energyMode}`);
+    }));
+
+    document.querySelectorAll('.chrono-btn').forEach((b) => b.addEventListener('click', () => {
+      state.chronotype = b.dataset.chrono;
+      state.windows = { ...CHRONOTYPES[state.chronotype] };
+      saveState();
+      renderAll();
+    }));
+
+['peak', 'mod', 'rec'].forEach((k) => document.getElementById(`win-${k}`).addEventListener('change', (e) => {
+      state.windows = { ...state.windows, [k]: e.target.value };
+      saveState();
+      renderAll();
+    }));
+
+    document.getElementById('ai-command-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('ai-command-input');
+      runAICommand(inp.value);
+      inp.value = '';
+    });
+
+    document.querySelectorAll('.chip-btn').forEach((btn) => btn.addEventListener('click', () => runAICommand(btn.dataset.chip)));
+    document.getElementById('ai-banner-close').addEventListener('click', () => document.getElementById('ai-banner').classList.add('hidden'));
+
+    document.getElementById('insert-recovery-btn').addEventListener('click', () => {
+      remember();
+      addBlock('Protected Recovery Break', 16 * 60 + 30, 30, 'recovery', 1);
+      saveState();
+      renderAll();
+      showToast('Inserted 30m Recovery Break to lower cognitive load.');
+    });
+
+    document.getElementById('timeline-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const b = state.blocks.find((x) => x.id === btn.dataset.id);
+      if (!b) return;
+      remember();
+      if (btn.dataset.action === 'up') {
+        const i = state.blocks.indexOf(b), prev = state.blocks[i - 1];
+        if (!prev || prev.fixed || b.fixed) return showToast('Anchors cannot be swapped.');
+        const from = prev.start;
+        place([b, prev], () => from);
+      } else if (btn.dataset.action === 'done') b.done = !b.done;
+      else if (btn.dataset.action === 'lock') b.fixed = !b.fixed;
+      else if (btn.dataset.action === 'focus') {
+        timerSeconds = Math.min(60, b.duration) * 60;
+        syncTimerUI();
+        openZen(b.title);
+      } else if (btn.dataset.action === 'delete') state.blocks = state.blocks.filter((x) => x.id !== b.id);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('parse-dump-btn').addEventListener('click', () => {
+      const ta = document.getElementById('brain-dump-input');
+      if (!ta.value.trim()) return;
+      parseBrainDump(ta.value);
+      ta.value = '';
+    });
+
+    document.getElementById('inbox-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-inbox-action]');
+      if (!btn) return;
+      const item = state.inbox.find((x) => x.id === btn.dataset.id);
+      if (!item) return;
+      remember();
+      if (btn.dataset.inboxAction === 'schedule') {
+        const slot = autoScheduleTask(item);
+        showToast(slot === null ? 'No free slot left today.' : `Auto-scheduled “${item.title}” at ${fmtTime(slot)}.`);
+      } else {
+        state.inbox = state.inbox.filter((x) => x.id !== item.id);
+      }
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('auto-schedule-all-btn').addEventListener('click', () => {
+      if (!state.inbox.length) return showToast('Inbox is already empty.');
+      remember();
+      const before = state.inbox.length;
+      [...state.inbox].forEach((item) => autoScheduleTask(item));
+      saveState();
+      renderAll();
+      state.view = 'today';
+      renderNav();
+      showBanner(`Auto-scheduled ${before - state.inbox.length} of ${before} inbox task(s) into free slots.`);
+    });
+
+    document.getElementById('timer-toggle').addEventListener('click', toggleTimer);
+    document.getElementById('timer-reset').addEventListener('click', resetTimer);
+    document.getElementById('zen-toggle-btn').addEventListener('click', toggleTimer);
+    document.getElementById('zen-reset-btn').addEventListener('click', resetTimer);
+    document.getElementById('open-zen-sidebar').addEventListener('click', () => openZen());
+    document.getElementById('open-zen-card').addEventListener('click', () => openZen());
+    document.getElementById('close-zen-btn').addEventListener('click', closeZen);
+
+    // Modals
+    const addModal = document.getElementById('add-modal');
+    const openAdd = () => { addModal.classList.remove('hidden'); addModal.classList.add('flex'); };
+    const closeAdd = () => { addModal.classList.add('hidden'); addModal.classList.remove('flex'); };
+    document.getElementById('open-add-modal-header').addEventListener('click', openAdd);
+    document.getElementById('close-add-modal').addEventListener('click', closeAdd);
+    document.getElementById('cancel-add-modal').addEventListener('click', closeAdd);
+
+    document.getElementById('add-block-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.blocks.push({
+        id: 'b_' + Date.now(),
+        title: document.getElementById('new-title').value.trim(),
+        start: parseTime(document.getElementById('new-start').value),
+        duration: parseInt(document.getElementById('new-duration').value, 10),
+        category: document.getElementById('new-category').value,
+        energy: parseInt(document.getElementById('new-energy').value, 10),
+        fixed: document.getElementById('new-fixed').checked,
+        done: false,
+      });
+      state.blocks.sort((a, b) => a.start - b.start);
+      saveState();
+      renderAll();
+      e.target.reset();
+      closeAdd();
+      showToast('Block added to timeline.');
+    });
+
+    const snapModal = document.getElementById('snapshot-modal');
+    document.getElementById('open-snapshot-btn').addEventListener('click', () => {
+      generateSnapshot();
+      snapModal.classList.remove('hidden');
+      snapModal.classList.add('flex');
+    });
+    document.getElementById('close-snapshot-modal').addEventListener('click', () => {
+      snapModal.classList.add('hidden');
+      snapModal.classList.remove('flex');
+    });
+    document.getElementById('download-snapshot-btn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = `cadence-plan-${new Date().toISOString().slice(0, 10)}.png`;
+      a.href = document.getElementById('snapshot-canvas').toDataURL('image/png');
+      a.click();
+    });
+
+    const keyModal = document.getElementById('shortcuts-modal');
+    document.getElementById('open-shortcuts-btn').addEventListener('click', () => { keyModal.classList.remove('hidden'); keyModal.classList.add('flex'); });
+    document.getElementById('close-shortcuts-modal').addEventListener('click', () => { keyModal.classList.add('hidden'); keyModal.classList.remove('flex'); });
+
+    document.getElementById('cmdk-btn').addEventListener('click', () => document.getElementById('ai-command-input').focus());
+
+    // JSON Export / Import
+    document.getElementById('export-json-btn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'cadence-backup.json';
+      a.click();
+      showToast('Backup exported as JSON.');
+    });
+
+    document.getElementById('import-json-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data.blocks) || !Array.isArray(data.inbox) || !data.week || !data.windows) throw new Error('bad');
+          remember();
+          state = data;
+          rollDay();
+          saveState();
+          renderAll();
+          showToast('Backup imported successfully!');
+        } catch (err) {
+          showToast('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Global Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('ai-command-input').focus();
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeZen();
+        closeAdd();
+        [snapModal, keyModal].forEach((m) => { m.classList.add('hidden'); m.classList.remove('flex'); });
+        return;
+      }
+      if (typing) return;
+      if (e.key.toLowerCase() === 'c') openAdd();
+      else if (e.key === ' ') { e.preventDefault(); toggleTimer(); }
+      else if (e.key.toLowerCase() === 'z') zenOpen ? closeZen() : openZen();
+      else if (e.key.toLowerCase() === 'r') runAICommand('Running 1h late');
+      else if (e.key === '?') { keyModal.classList.remove('hidden'); keyModal.classList.add('flex'); }
+    });
+
+    document.getElementById('undo-btn').addEventListener('click', (e) => {
+      if (!undoState) return;
+      state = JSON.parse(undoState);
+      undoState = null;
+      e.target.classList.add('hidden');
+      saveState();
+      renderAll();
+      showBanner('Last change undone.');
+    });
+
+    // Voice bindings
+    attachVoice('voice-cmd-btn', 'ai-command-input', (t) => runAICommand(t));
+    attachVoice('voice-inbox-btn', 'brain-dump-input');
+
+    // Live Clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-date').textContent = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      document.getElementById('live-clock').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(() => { updateClock(); if (rollDay()) renderAll(); }, 1000);
+      rollDay();
+      syncTimerUI();
+      renderAll();
+    });
+  </script>
+  <div id="ios-hint" role="status" style="display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top, 0px) + 12px);z-index:9999;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:#1c1c23;border:1px solid #3f3f46;color:#f4f4f5;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5)">
+    <span style="flex:1">Install Cadence: tap <b>Share</b>, then <b>Add to Home Screen</b>.</span>
+    <button id="ios-hint-close" aria-label="Dismiss" style="font-size:20px;padding:0 6px;color:#a1a1aa">&times;</button>
+  </div>
+  <script>
+    (function () {
+      const ua = navigator.userAgent;
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV/.test(ua);
+      const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+      let dismissed = false;
+      try { dismissed = localStorage.getItem('cadence_ios_hint') === '1'; } catch (e) {}
+      if (!isIOS || !isSafari || installed || dismissed) return;
+      const hint = document.getElementById('ios-hint');
+      hint.style.display = 'flex';
+      document.getElementById('ios-hint-close').addEventListener('click', () => {
+        hint.style.display = 'none';
+        try { localStorage.setItem('cadence_ios_hint', '1'); } catch (e) {}
+      });
+    })();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(console.error);
+      });
+    }
+  </script>
+</body>
+</html>
